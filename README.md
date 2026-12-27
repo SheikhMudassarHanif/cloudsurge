@@ -42,5 +42,8 @@ Scrypt password hashes; server-side sessions (15 min idle, HttpOnly SameSite=Str
 ## Not done
 No screen to correct or resolve held rows. On an identity conflict between uploads, the first one imported is treated as the known patient. Local HTTP only, database not encrypted, no password change. Audit screen shows the latest 200 entries. Production would need TLS, encryption at rest and managed accounts.
 
+## Architecture
+See [docs/architecture.md](docs/architecture.md).
+
 ## How AI was used
-I used Claude as a coding agent. It read the brief and sample data, wrote the code and tests, and checked the output against the sample files and in a headless browser. No AI runs inside the app.
+AI (Claude) was used only as a development tool: it analysed the brief and sample data, wrote the code and tests, and checked the output. The running portal uses no AI, LLM or API key.
