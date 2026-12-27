@@ -59,3 +59,18 @@ tr.abnormal td:first-child { box-shadow: inset 4px 0 0 #f79009; }
 .resolve p { margin: 0; grid-column: 1 / -1; }
 .comments { display: grid; gap: 8px; justify-items: start; min-width: 150px; }
 .comments textarea { width: 100%; margin-bottom: 6px; }
+.records { display: grid; gap: 12px; margin-top: 12px; }
+.record { background: var(--card); border: 1px solid #e4e7ec; border-left: 4px solid #d0d5dd; border-radius: 12px; padding: 14px 18px; color: initial; }
+.record.critical { border-left-color: var(--red); }
+.record.abnormal { border-left-color: #f79009; }
+.record header { display: flex; flex-wrap: wrap; gap: 12px; align-items: baseline; }
+.record .source { margin-left: auto; }
+.record p { margin: 6px 0 0; }
+.record .reason { font-weight: 600; }
+.record details { margin-top: 8px; }
+.record dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 8px 0 0; }
+.record dt { color: var(--muted); font-size: 12px; }
+.record dd { margin: 0; }
+.record footer { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; margin-top: 12px; }
+.record footer .resolve { flex-basis: 100%; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); justify-items: stretch; }
+.resolve button { justify-self: start; }
