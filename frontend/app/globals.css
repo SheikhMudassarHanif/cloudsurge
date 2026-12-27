@@ -14,3 +14,7 @@ tr.abnormal { background: #fef5e7; }
 .error { color: #a93226; }
 input, button { font: inherit; padding: 6px 10px; margin-right: 8px; }
 .login { max-width: 320px; margin: 80px auto; display: grid; gap: 10px; }
+fieldset { border: 1px solid #d5d8dc; margin: 0 0 12px; display: flex; flex-wrap: wrap; gap: 10px; }
+label { display: inline-grid; gap: 4px; font-size: 14px; }
+select, textarea { font: inherit; padding: 6px; }
+textarea { min-width: 280px; min-height: 60px; }

@@ -1,4 +1,4 @@
-export type Role = 'DOCTOR' | 'LAB_STAFF';
+export type Role = 'DOCTOR' | 'LAB_STAFF' | 'ADMIN';
 export type User = { name: string; role: Role };
 
 /** Runs an API action and shows any failure; a failed load must never look like "no results". */
@@ -21,3 +21,21 @@ export type ImportSummary = {
 };
 
 export type AuditEntry = { id: number; at: string; username: string; action: string; detail: string };
+
+export type LabConfig = {
+  code: string; name: string; format: 'csv' | 'json'; dateOrder: 'DMY' | 'MDY' | 'ISO'; fastingGlucose: boolean;
+  columns: Record<string, string>; csvHeader?: string[];
+  json?: { matchPath: string; matchValue: string; recordsPath: string; itemsPath: string };
+  testAliases: Record<string, string>; unitAliases: Record<string, string>;
+};
+export type LabVersion = { version: number; publishedBy?: string; publishedAt?: string; config: LabConfig };
+export type LabOptions = {
+  columns: string[]; units: string[];
+  tests: { test_code: string; test_name: string; unit: string; normal: Limits; critical: Limits }[];
+};
+type Limits = { low: number | null; high: number | null };
+export type Preview = {
+  total: number; imported: number; held: number; duplicates: number; error: string | null;
+  rows: (Pick<Result, 'patientName' | 'birthDate' | 'testName' | 'comparator' | 'value' | 'unit' | 'collectedAt' | 'flag'> & { sourceId: string })[];
+  problems: ReviewRow[];
+};
