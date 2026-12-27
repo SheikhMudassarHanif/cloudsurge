@@ -115,6 +115,23 @@ describe('the running API', () => {
     assert.deepEqual([r.value, r.unit, r.flag, r.collectedAt], [64, 'g/L', 'critical', '2025-12-07']);
   });
 
+  it('lets lab staff correct a held row only if it then passes every check', async () => {
+    await upload([A_HEAD, a('R1', '4.0', { unit: '' })].join('\n'));
+    const open = async () => (await (await call('/imports/review-list', lab)).json() as any[]).find((r) => r.sourceId === 'R1');
+    const row = await open();
+    const correct = (changes: object, reason: string, cookie = lab) =>
+      call(`/imports/rows/${row.id}/correct`, cookie, { changes, reason });
+
+    assert.equal((await correct({ unit: 'mmol/L' }, 'Confirmed with lab', doctor)).status, 403);
+    assert.equal((await correct({ unit: 'mmol/L' }, '')).status, 400); // no reason
+    assert.equal((await correct({ unit: 'bananas' }, 'Confirmed with lab')).status, 400);
+    assert.equal((await correct({ unit: 'mmol/L', birthDate: '01/01/1990' }, 'Confirmed with lab')).status, 400); // other patient
+    assert.equal((await correct({ unit: 'mmol/L' }, 'Confirmed with lab')).status, 200);
+    assert.equal((await correct({ unit: 'mmol/L' }, 'Confirmed with lab')).status, 409);
+    assert.equal(await open(), undefined);
+    assert.ok((await results()).some((r) => r.notes.some((n: string) => n.startsWith('Corrected by'))));
+  });
+
   it('records who reviewed a result, once', async () => {
     const [r] = await results();
     assert.equal((await call(`/results/${r.id}/review`, doctor, undefined, 'POST')).status, 200);

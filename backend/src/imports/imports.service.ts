@@ -90,9 +90,9 @@ export class ImportsService {
       if (outcome === 'imported' && result) this.insertResult(importId, result, hash);
       counts[outcome === 'duplicate' ? 'duplicates' : outcome] += 1;
       this.db.prepare(
-        'INSERT INTO import_rows (import_id, position, outcome, source_id, nhs_number, content_hash, reasons, possible_flag, raw) VALUES (?,?,?,?,?,?,?,?,?)',
+        'INSERT INTO import_rows (import_id, position, outcome, source_id, nhs_number, content_hash, reasons, possible_flag, raw, source) VALUES (?,?,?,?,?,?,?,?,?,?)',
       ).run(importId, row.position, outcome, sourceId, normaliseNhsNumber(row.nhsNumber), hash, JSON.stringify(reasons),
-        outcome === 'held' ? (result?.flag ?? possibleFlag ?? null) : null, JSON.stringify(row.raw));
+        outcome === 'held' ? (result?.flag ?? possibleFlag ?? null) : null, JSON.stringify(row.raw), JSON.stringify(row));
     }
     this.db.prepare('UPDATE imports SET imported = ?, held = ?, duplicates = ? WHERE id = ?')
       .run(counts.imported, counts.held, counts.duplicates, importId);
@@ -109,7 +109,7 @@ export class ImportsService {
     return 'Patient name or date of birth does not match other records for this NHS number';
   }
 
-  private insertResult(importId: number, r: CleanResult, hash: string) {
+  insertResult(importId: number, r: CleanResult, hash: string) {
     this.db.prepare('INSERT OR IGNORE INTO patients (nhs_number, name, name_key, birth_date) VALUES (?,?,?,?)')
       .run(r.nhsNumber, r.patientName, nameKey(r.patientName), r.birthDate);
     this.db.prepare(
@@ -130,12 +130,14 @@ export class ImportsService {
     const marks = outcomes.map(() => '?').join(',');
     const rows = this.db.prepare(
       `SELECT r.id, i.file_name fileName, i.lab, r.position, r.outcome, r.source_id sourceId, r.reasons,
-              r.possible_flag possibleFlag, r.raw, r.content_hash hash
-       FROM import_rows r JOIN imports i ON i.id = r.import_id WHERE r.outcome IN (${marks})
+              r.possible_flag possibleFlag, r.raw, r.source, r.content_hash hash,
+              p.name knownName, p.birth_date knownBirthDate
+       FROM import_rows r JOIN imports i ON i.id = r.import_id LEFT JOIN patients p ON p.nhs_number = r.nhs_number
+       WHERE r.outcome IN (${marks}) AND r.resolution IS NULL
        ORDER BY (r.possible_flag = 'critical') DESC, r.id`).all(...outcomes) as any[];
     const seen = new Set<string>();
     return rows
       .filter((r) => !unique || (!seen.has(r.hash) && !!seen.add(r.hash)))
-      .map(({ hash, ...r }) => ({ ...r, reasons: JSON.parse(r.reasons), raw: JSON.parse(r.raw) }));
+      .map(({ hash, ...r }) => ({ ...r, reasons: JSON.parse(r.reasons), raw: JSON.parse(r.raw), source: JSON.parse(r.source) }));
   }
 }

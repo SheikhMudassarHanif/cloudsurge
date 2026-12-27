@@ -21,7 +21,7 @@ export class ResultsService {
     }
     const rows = this.db.prepare(
       `SELECT r.id, r.lab, p.name patientName, p.nhs_number nhsNumber, p.birth_date birthDate, p.identity_conflict identityConflict,
-              EXISTS (SELECT 1 FROM import_rows h WHERE h.outcome = 'held' AND h.nhs_number = r.nhs_number) hasHeld,
+              EXISTS (SELECT 1 FROM import_rows h WHERE h.outcome = 'held' AND h.resolution IS NULL AND h.nhs_number = r.nhs_number) hasHeld,
               r.test_name testName, r.comparator, r.value, r.unit, r.collected_at collectedAt, r.flag, r.notes, r.disputed,
               u.name reviewedBy, r.reviewed_at reviewedAt
        FROM results r JOIN patients p ON p.nhs_number = r.nhs_number LEFT JOIN users u ON u.id = r.reviewed_by

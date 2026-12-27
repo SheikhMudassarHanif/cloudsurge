@@ -1,13 +1,28 @@
-import { BadRequestException, Controller, Get, Post, Req, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, HttpCode, Param, ParseIntPipe, Post, Req, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { AuditService } from '../core/audit.service';
 import { Roles } from '../auth/auth.guard';
 import { ImportsService } from './imports.service';
+import { ReviewService } from './review.service';
 
 @Controller('imports')
 @Roles('LAB_STAFF')
 export class ImportsController {
-  constructor(private readonly imports: ImportsService, private readonly audit: AuditService) {}
+  constructor(
+    private readonly imports: ImportsService,
+    private readonly review: ReviewService,
+    private readonly audit: AuditService,
+  ) {}
+
+  @Post('rows/:id/correct') @HttpCode(200)
+  correct(@Param('id', ParseIntPipe) id: number, @Body() body: any, @Req() req: any) {
+    return this.review.correct(id, body?.changes, body?.reason, req.user);
+  }
+
+  @Post('rows/:id/dismiss') @HttpCode(200)
+  dismiss(@Param('id', ParseIntPipe) id: number, @Body() body: any, @Req() req: any) {
+    return this.review.dismiss(id, body?.reason, req.user);
+  }
 
   @Post()
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 1_000_000, files: 1 } })) // memory only, never written to disk
