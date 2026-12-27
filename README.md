@@ -9,8 +9,14 @@
 |---|---|---|
 | Lab Staff | `labstaff` | `Lab-Demo-2026!` |
 | Doctor | `doctor` | `Doctor-Demo-2026!` |
+| Admin | `admin` | `Admin-Demo-2026!` |
 
-Sign in as Lab Staff and upload the three sample files. The database is `backend/portal.db`; delete it to reset.
+Sign in as Lab Staff and upload the three sample files. The database is `backend/portal.db`; delete it to reset (also needed if it was created by an earlier version).
+
+## Lab onboarding (extra, beyond the brief)
+Admins map a lab's columns, date order and extra test/unit spellings. A lab is data, never code. **Test** runs the real pipeline on a throwaway database; **Publish** requires a readable sample and adds a new version (load an old one to roll back). New rules apply to new uploads only; re-uploading an old file does not re-interpret it. Reference ranges are read-only. New units, tests or file types (XML, HL7) need a developer.
+
+Code: `backend/src/{auth,imports,results,labs,core,domain}` (`domain` has no web or database code); `frontend/{app,components,lib}`.
 
 ## Data problems and handling
 Every row ends as **imported**, **held** (with all its reasons) or **duplicate**. Doctors also see held rows, with a best-effort severity.
@@ -38,6 +44,7 @@ Scrypt password hashes; server-side sessions (15 min idle, HttpOnly SameSite=Str
 - Collection dates have no time zone in A and C; they are stored as dates.
 - Only Doctors see the audit log (there is no admin role).
 - Plausibility limits in `reference.ts` are mine and need clinical sign-off.
+- Admins only see patient data in the sample they upload themselves; in real use samples should be synthetic.
 
 ## Not done
 No screen to correct or resolve held rows. On an identity conflict between uploads, the first one imported is treated as the known patient. Local HTTP only, database not encrypted, no password change. Audit screen shows the latest 200 entries. Production would need TLS, encryption at rest and managed accounts.
