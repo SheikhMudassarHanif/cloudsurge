@@ -29,7 +29,7 @@ export class ResultsController {
               u.name reviewedBy, r.reviewed_at reviewedAt
        FROM results r JOIN patients p ON p.nhs_number = r.nhs_number LEFT JOIN users u ON u.id = r.reviewed_by
        ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
-       ORDER BY (r.reviewed_at IS NOT NULL), CASE r.flag WHEN 'critical' THEN 0 WHEN 'abnormal' THEN 1 ELSE 2 END, r.collected_at DESC`,
+       ORDER BY (r.reviewed_at IS NOT NULL AND r.disputed = 0), CASE r.flag WHEN 'critical' THEN 0 WHEN 'abnormal' THEN 1 ELSE 2 END, r.collected_at DESC`,
     ).all(...args) as any[];
     this.audit.log(req.user, 'VIEW_RESULTS', { resultIds: rows.map((r) => r.id), criticalOnly: body?.criticalOnly === true, searched: !!term });
     return rows.map((r) => ({ ...r, notes: JSON.parse(r.notes) }));
