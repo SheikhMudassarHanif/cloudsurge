@@ -1,10 +1,17 @@
 import { ukDate, ukDateTime } from '../../lib/format';
 import type { Result } from '../../lib/types';
+import Comments from '../shared/comments';
 
-export default function ResultsTable({ results, onReview }: { results: Result[]; onReview: (id: number) => void }) {
+type Props = {
+  results: Result[];
+  onReview: (id: number) => void;
+  onComment: (id: number, body: string) => Promise<boolean>;
+};
+
+export default function ResultsTable({ results, onReview, onComment }: Props) {
   return (
     <table>
-      <thead><tr><th>Patient</th><th>Test</th><th>Result</th><th>Flag</th><th>Collected</th><th>Lab</th><th>Review</th></tr></thead>
+      <thead><tr><th>Patient</th><th>Test</th><th>Result</th><th>Flag</th><th>Collected</th><th>Lab</th><th>Comments</th><th>Review</th></tr></thead>
       <tbody>
         {results.map((r) => (
           <tr key={r.id} className={r.flag}>
@@ -22,6 +29,7 @@ export default function ResultsTable({ results, onReview }: { results: Result[];
             <td><span className="badge">{r.flag}</span><div className="note">{r.range}</div></td>
             <td>{ukDate(r.collectedAt)}</td>
             <td>{r.lab}</td>
+            <td><Comments comments={r.comments} onAdd={(body) => onComment(r.id, body)} /></td>
             <td>
               {r.reviewedAt
                 ? <><span className="badge done">Reviewed</span><div className="note">{r.reviewedBy}, {ukDateTime(r.reviewedAt)}</div></>

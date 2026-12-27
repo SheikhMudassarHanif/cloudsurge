@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { CommentsService } from '../comments/comments.service';
 import { AuditService, DB } from '../core/audit.service';
 import type { SessionUser } from '../auth/auth.service';
 import type { Db } from '../core/database';
@@ -9,7 +10,8 @@ export interface SearchQuery { criticalOnly?: boolean; patient?: string }
 
 @Injectable()
 export class ResultsService {
-  constructor(@Inject(DB) private readonly db: Db, private readonly audit: AuditService) {}
+  constructor(@Inject(DB) private readonly db: Db, private readonly audit: AuditService,
+    private readonly comments: CommentsService) {}
 
   search(query: SearchQuery, user: SessionUser) {
     const term = typeof query?.patient === 'string' ? query.patient.trim().slice(0, 100) : '';
@@ -22,7 +24,7 @@ export class ResultsService {
       args.push(`%${term.replace(/[\\%_]/g, '\\$&')}%`, term.replace(/\s/g, ''));
     }
     const rows = this.db.prepare(
-      `SELECT r.id, r.lab, p.name patientName, p.nhs_number nhsNumber, p.birth_date birthDate, p.identity_conflict identityConflict,
+      `SELECT r.id, r.content_hash hash, r.lab, p.name patientName, p.nhs_number nhsNumber, p.birth_date birthDate, p.identity_conflict identityConflict,
               EXISTS (SELECT 1 FROM import_rows h WHERE h.outcome = 'held' AND h.resolution IS NULL AND h.nhs_number = r.nhs_number) hasHeld,
               r.test_code testCode, r.test_name testName, r.comparator, r.value, r.unit, r.collected_at collectedAt, r.flag, r.notes, r.disputed,
               u.name reviewedBy, r.reviewed_at reviewedAt
@@ -32,7 +34,7 @@ export class ResultsService {
                 CASE r.flag WHEN 'critical' THEN 0 WHEN 'abnormal' THEN 1 ELSE 2 END, r.collected_at DESC`,
     ).all(...args) as any[];
     this.audit.log(user, 'VIEW_RESULTS', { resultIds: rows.map((r) => r.id), criticalOnly, searched: !!term });
-    return rows.map((r) => ({ ...r, notes: JSON.parse(r.notes), range: rangeText(r.testCode) }));
+    return rows.map(({ hash, ...r }) => ({ ...r, notes: JSON.parse(r.notes), range: rangeText(r.testCode), comments: this.comments.of(hash) }));
   }
 
   review(id: number, user: SessionUser) {

@@ -1,4 +1,5 @@
 import type { ReviewRow } from '../../lib/types';
+import Comments from './comments';
 
 const LABELS = {
   nhsNumber: 'NHS number', givenName: 'Given name', familyName: 'Family name', birthDate: 'Born',
@@ -17,13 +18,17 @@ function Received({ row }: { row: ReviewRow }) {
   );
 }
 
-type Props = { rows: ReviewRow[]; actions?: (row: ReviewRow) => React.ReactNode };
+type Props = {
+  rows: ReviewRow[];
+  actions?: (row: ReviewRow) => React.ReactNode;
+  onComment?: (id: number, body: string) => Promise<boolean>;
+};
 
-export default function ReviewTable({ rows, actions }: Props) {
+export default function ReviewTable({ rows, actions, onComment }: Props) {
   return (
     <table>
       <thead>
-        <tr><th>File / row</th><th>Record ID</th><th>Status</th><th>Why it was not imported</th><th>Possible severity</th><th>As received</th>{actions && <th>Action</th>}</tr>
+        <tr><th>File / row</th><th>Record ID</th><th>Status</th><th>Why it was not imported</th><th>Possible severity</th><th>As received</th><th>Comments</th>{actions && <th>Action</th>}</tr>
       </thead>
       <tbody>
         {rows.map((r) => (
@@ -40,6 +45,11 @@ export default function ReviewTable({ rows, actions }: Props) {
               <div className="note">{r.severityReason}</div>
             </td>
             <td><Received row={r} /></td>
+            <td>
+              {onComment
+                ? <Comments comments={r.comments} onAdd={(body) => onComment(r.id, body)} />
+                : r.comments.map((c) => <div key={c.id}>{c.body}<div className="note">{c.author}</div></div>)}
+            </td>
             {actions && <td>{actions(r)}</td>}
           </tr>
         ))}

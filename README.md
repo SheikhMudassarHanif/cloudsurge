@@ -33,6 +33,9 @@ Every row ends as **imported**, **held** (with all its reasons) or **duplicate**
 ## Resolving held rows
 Lab Staff can **correct and import** a held row (same checks as an upload, must match the patient on file) or **dismiss** it. Both need a reason and are audited; the original is kept and the doctor sees what was changed. Nothing is merged automatically.
 
+## Comments
+Doctors comment on results; Lab Staff comment on held rows. A note on a held row stays with the result it becomes. Comments record who and when, and cannot be edited or deleted.
+
 ## Security
 Scrypt password hashes; server-side sessions (15 min idle, HttpOnly SameSite=Strict cookie, only the token hash stored); lockout after 5 failures; every endpoint closed by default and role-checked on the server; CSRF header; search terms sent in the body, not the URL; `no-store` responses; append-only audit log (database triggers); lab exports are git-ignored.
 

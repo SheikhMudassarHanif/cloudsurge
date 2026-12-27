@@ -6,6 +6,7 @@ import { AuthController } from './auth/auth.controller';
 import { AuthService } from './auth/auth.service';
 import { AuthGuard } from './auth/auth.guard';
 import { openDb } from './core/database';
+import { CommentsService } from './comments/comments.service';
 import { ImportsController } from './imports/imports.controller';
 import { ImportsService } from './imports/imports.service';
 import { ResultsController } from './results/results.controller';
@@ -20,7 +21,7 @@ export async function createApp(dbPath: string) {
   @Module({
     controllers: [AuthController, ImportsController, ResultsController],
     providers: [
-      { provide: DB, useValue: db }, AuditService, AuthService, ImportsService, ResultsService, ReviewService,
+      { provide: DB, useValue: db }, AuditService, AuthService, ImportsService, ResultsService, ReviewService, CommentsService,
       { provide: APP_GUARD, useClass: AuthGuard },
     ],
   })
