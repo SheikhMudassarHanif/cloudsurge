@@ -1,1 +1,46 @@
-# cloudsurge
+# Lab Results Portal
+
+## Run it (Node 22.13+)
+    cd backend  && npm ci && npm start                    # API on 127.0.0.1:4000
+    cd frontend && npm ci && npm run build && npm start   # http://127.0.0.1:3000
+    cd backend  && npm test
+
+| Role | Username | Password |
+|---|---|---|
+| Lab Staff | `labstaff` | `Lab-Demo-2026!` |
+| Doctor | `doctor` | `Doctor-Demo-2026!` |
+
+Sign in as Lab Staff and upload the three sample files. The database is `backend/portal.db`; delete it to reset.
+
+## Data problems and handling
+Every row ends as **imported**, **held** (with all its reasons) or **duplicate**. Doctors also see held rows, with a best-effort severity.
+
+| Problem | Handling |
+|---|---|
+| Lab A dates are day-first, Lab C month-first | Order is fixed per lab, never guessed |
+| Impossible or future dates (31/11/2026, 2027) | Held |
+| Different units (g/dL, mg/dL, K/uL, mEq/L, µ) | Explicit conversion per test; original kept; unknown or missing unit held |
+| Value does not fit its unit (Hb 14.1 g/L), negative count | Held, not corrected |
+| `<0.1`, `>300`, `1,250` | Parsed; flagged only if every possible value gives the same flag |
+| `HAEMOLYSED`, `PENDING`, empty, null | Held |
+| Same record twice / same ID with different values | One kept, rest logged as duplicate / all held |
+| Missing or mistyped NHS number (check digit) | Held, never matched by name |
+| Same NHS number, different name or date of birth | Held, patient marked with an identity warning |
+| Lab flag says normal on a critical value | Lab flag ignored; disagreement shown |
+| Unquoted comma shifts columns; test with no range (VITD) | Held |
+| Name order, capitals, spaces, lower-case codes, BOM, spaced NHS numbers | Normalised |
+
+## Security
+Scrypt password hashes; server-side sessions (15 min idle, HttpOnly SameSite=Strict cookie, only the token hash stored); lockout after 5 failures; every endpoint closed by default and role-checked on the server; CSRF header; search terms sent in the body, not the URL; `no-store` responses; append-only audit log (database triggers); lab exports are git-ignored.
+
+## Assumptions
+- Lab B and C glucose is treated as fasting (noted on the result).
+- Collection dates have no time zone in A and C; they are stored as dates.
+- Only Doctors see the audit log (there is no admin role).
+- Plausibility limits in `reference.ts` are mine and need clinical sign-off.
+
+## Not done
+No screen to correct or resolve held rows. On an identity conflict between uploads, the first one imported is treated as the known patient. Local HTTP only, database not encrypted, no password change. Audit screen shows the latest 200 entries. Production would need TLS, encryption at rest and managed accounts.
+
+## How AI was used
+I used Claude as a coding agent. It read the brief and sample data, wrote the code and tests, and checked the output against the sample files and in a headless browser. No AI runs inside the app.
