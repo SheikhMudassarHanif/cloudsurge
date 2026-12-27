@@ -1,0 +1,35 @@
+import 'reflect-metadata';
+import { Module } from '@nestjs/common';
+import { APP_GUARD, NestFactory } from '@nestjs/core';
+import { AuditService, DB } from './audit.service';
+import { AuthController } from './auth/auth.controller';
+import { AuthService } from './auth/auth.service';
+import { AuthGuard } from './auth/guard';
+import { openDb } from './db';
+import { ImportsController } from './imports/imports.controller';
+import { ImportsService } from './imports/imports.service';
+import { ResultsController } from './results/results.controller';
+import { seed } from './seed';
+
+export async function createApp(dbPath: string) {
+  const db = openDb(dbPath);
+  seed(db);
+
+  @Module({
+    controllers: [AuthController, ImportsController, ResultsController],
+    providers: [
+      { provide: DB, useValue: db }, AuditService, AuthService, ImportsService,
+      { provide: APP_GUARD, useClass: AuthGuard },
+    ],
+  })
+  class AppModule {}
+
+  const app = await NestFactory.create(AppModule, { logger: ['error', 'warn'] });
+  app.use((_req: any, res: any, next: () => void) => {
+    res.setHeader('Cache-Control', 'no-store'); // patient data must not sit in browser caches
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    next();
+  });
+  return { app, db };
+}
