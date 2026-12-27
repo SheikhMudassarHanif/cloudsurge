@@ -69,7 +69,7 @@ export default function AdminView({ run }: { run: Run }) {
   return (
     <>
       <h2>Labs</h2>
-      <p>
+      <p className="labs">
         {labs.map((l) => <button key={l.config.code} onClick={() => open(l.config)}>{l.config.name} (v{l.version})</button>)}
         <button onClick={() => open(EMPTY_LAB)}>+ New lab</button>
       </p>
@@ -89,7 +89,7 @@ export default function AdminView({ run }: { run: Run }) {
         <legend>Test, then publish</legend>
         <input type="file" accept=".csv,.json" onChange={(e) => void chooseSample(e.target.files?.[0] ?? null)} />
         <button onClick={test} disabled={!sample}>Test with sample</button>
-        <button onClick={publish} disabled={!preview?.imported}>Publish</button>
+        <button className="primary" onClick={publish} disabled={!preview?.imported}>Publish</button>
       </fieldset>
       <p role="status"><strong>{message}</strong></p>
 

@@ -1,4 +1,4 @@
-import { ukDate } from '../../lib/format';
+import { ukDate, ukDateTime } from '../../lib/format';
 import type { Result } from '../../lib/types';
 
 export default function ResultsTable({ results, onReview }: { results: Result[]; onReview: (id: number) => void }) {
@@ -16,7 +16,7 @@ export default function ResultsTable({ results, onReview }: { results: Result[];
             </td>
             <td>{r.testName}{r.notes.map((n) => <div className="note" key={n}>{n}</div>)}</td>
             <td>
-              {r.comparator}{r.value} {r.unit}
+              <div className="value">{r.comparator}{r.value} {r.unit}</div>
               {!!r.disputed && <div className="warn">Disputed: the lab later sent a different version</div>}
             </td>
             <td><span className="badge">{r.flag}</span></td>
@@ -24,8 +24,8 @@ export default function ResultsTable({ results, onReview }: { results: Result[];
             <td>{r.lab}</td>
             <td>
               {r.reviewedAt
-                ? `${r.reviewedBy}, ${new Date(r.reviewedAt).toLocaleString('en-GB')}`
-                : <button onClick={() => onReview(r.id)}>Mark reviewed</button>}
+                ? <><span className="badge done">Reviewed</span><div className="note">{r.reviewedBy}, {ukDateTime(r.reviewedAt)}</div></>
+                : <button className="primary" onClick={() => onReview(r.id)}>Mark reviewed</button>}
             </td>
           </tr>
         ))}
