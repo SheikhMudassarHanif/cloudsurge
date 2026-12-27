@@ -33,7 +33,7 @@ export function openDb(path: string): Db {
     CREATE TABLE IF NOT EXISTS import_rows (
       id INTEGER PRIMARY KEY, import_id INTEGER NOT NULL REFERENCES imports(id), position INTEGER NOT NULL,
       outcome TEXT NOT NULL CHECK (outcome IN ('imported','held','duplicate')),
-      source_id TEXT NOT NULL, content_hash TEXT NOT NULL, reasons TEXT NOT NULL,
+      source_id TEXT NOT NULL, nhs_number TEXT, content_hash TEXT NOT NULL, reasons TEXT NOT NULL,
       possible_flag TEXT, raw TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS audit_log (
       id INTEGER PRIMARY KEY, at TEXT NOT NULL, user_id INTEGER, username TEXT NOT NULL,

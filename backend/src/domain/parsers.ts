@@ -42,7 +42,10 @@ export function parseFile(buffer: Buffer): { lab: Lab; rows: SourceRow[] } {
   const rows = records.slice(1).map((cells, i): SourceRow => {
     const badShape = cells.length !== records[0].length;
     const c = badShape ? [] : cells; // shifted columns are never interpreted
-    const base = { lab, position: i + 1, labFlag: '', raw: cells } as const;
+    const shapeError = badShape
+      ? `Row has ${cells.length} columns, expected ${records[0].length} (likely an unquoted comma); fields not interpreted`
+      : undefined;
+    const base = { lab, position: i + 1, labFlag: '', raw: cells, shapeError } as const;
     if (lab === 'A') {
       const [givenName, familyName] = splitName(c[2] ?? '');
       return {

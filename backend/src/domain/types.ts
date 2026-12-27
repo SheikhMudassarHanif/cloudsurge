@@ -17,6 +17,7 @@ export interface SourceRow {
   collected: string;
   labFlag: string;
   raw: unknown;
+  shapeError?: string;
 }
 
 /** A row in the single common format. */

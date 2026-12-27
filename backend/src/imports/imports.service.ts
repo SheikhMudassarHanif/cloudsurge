@@ -90,8 +90,8 @@ export class ImportsService {
       if (outcome === 'imported' && result) this.insertResult(importId, result, hash);
       counts[outcome === 'duplicate' ? 'duplicates' : outcome] += 1;
       this.db.prepare(
-        'INSERT INTO import_rows (import_id, position, outcome, source_id, content_hash, reasons, possible_flag, raw) VALUES (?,?,?,?,?,?,?,?)',
-      ).run(importId, row.position, outcome, sourceId, hash, JSON.stringify(reasons),
+        'INSERT INTO import_rows (import_id, position, outcome, source_id, nhs_number, content_hash, reasons, possible_flag, raw) VALUES (?,?,?,?,?,?,?,?,?)',
+      ).run(importId, row.position, outcome, sourceId, normaliseNhsNumber(row.nhsNumber), hash, JSON.stringify(reasons),
         outcome === 'held' ? (result?.flag ?? possibleFlag ?? null) : null, JSON.stringify(row.raw));
     }
     this.db.prepare('UPDATE imports SET imported = ?, held = ?, duplicates = ? WHERE id = ?')
@@ -102,7 +102,7 @@ export class ImportsService {
   /** Same NHS number with a different name or birth date may be the wrong patient: never merge. */
   private identityProblem(r: CleanResult, inFile: Map<string, Set<string>>): string | null {
     const known = this.db.prepare('SELECT name_key, birth_date FROM patients WHERE nhs_number = ?')
-      .get(normaliseNhsNumber(r.nhsNumber)!) as any;
+      .get(r.nhsNumber) as any;
     const differsFromKnown = known && (known.name_key !== nameKey(r.patientName) || known.birth_date !== r.birthDate);
     if (!differsFromKnown && inFile.get(r.nhsNumber)!.size === 1) return null;
     if (known) this.db.prepare('UPDATE patients SET identity_conflict = 1 WHERE nhs_number = ?').run(r.nhsNumber);

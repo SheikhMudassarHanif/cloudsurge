@@ -10,6 +10,7 @@ export function checkRow(row: SourceRow, today: string): Checked {
   const reasons: string[] = [];
   const notes: string[] = [];
   const order = DATE_ORDER[row.lab];
+  if (row.shapeError) return { reasons: [row.shapeError] };
 
   if (!row.sourceId.trim()) reasons.push('Missing result ID');
 
