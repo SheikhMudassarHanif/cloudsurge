@@ -42,11 +42,11 @@ const CONVERSIONS: Record<string, Record<string, number>> = {
   CRP: { 'mg/l': 1, 'mg/dl': 10 },
   HBA1C: { 'mmol/mol': 1 },
 };
-export function conversionFactor(testCode: string, unit: string): number | undefined {
-  // NFKC turns the micro sign into Greek mu; both become a plain "u"
-  const key = unit.normalize('NFKC').replace(/\u03bc/g, 'u').trim().toLowerCase();
-  return CONVERSIONS[testCode]?.[key];
-}
+/** NFKC turns the micro sign into Greek mu; both become a plain "u". */
+export const unitKey = (unit: string) => unit.normalize('NFKC').replace(/\u03bc/g, 'u').trim().toLowerCase();
+export const isKnownUnit = (unit: string) => Object.values(CONVERSIONS).some((units) => Object.hasOwn(units, unitKey(unit)));
+export const SUPPORTED_UNITS = [...new Set(Object.values(CONVERSIONS).flatMap((units) => Object.keys(units)))];
+export const conversionFactor = (testCode: string, unit: string): number | undefined => CONVERSIONS[testCode]?.[unitKey(unit)];
 
 /** Outside these, a value is more likely a unit or typing error than a real result. */
 export const PLAUSIBLE: Record<string, [number, number]> = {

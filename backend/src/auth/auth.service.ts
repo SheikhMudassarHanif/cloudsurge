@@ -4,7 +4,7 @@ import { AuditService, DB } from '../core/audit.service';
 import type { Db } from '../core/database';
 import { hashPassword, verifyPassword } from './passwords';
 
-export type Role = 'DOCTOR' | 'LAB_STAFF';
+export type Role = 'DOCTOR' | 'LAB_STAFF' | 'ADMIN';
 export interface SessionUser { id: number; username: string; name: string; role: Role }
 
 const IDLE_MS = 15 * 60 * 1000;

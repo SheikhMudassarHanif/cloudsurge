@@ -3,10 +3,12 @@ import { createHash } from 'node:crypto';
 import { AuditService, DB } from '../core/audit.service';
 import type { SessionUser } from '../auth/auth.service';
 import { transaction, type Db } from '../core/database';
+import type { LabConfig } from '../domain/lab-config';
 import { checkRow } from '../domain/validation/check-row';
 import { nameKey, normaliseNhsNumber } from '../domain/validation/fields';
 import { FileRejected, parseFile } from '../domain/parsing/parse-file';
 import type { CleanResult, SourceRow } from '../domain/types';
+import { activeLabs } from '../labs/lab-repository';
 
 /** Hash of what the lab said about the record, ignoring where it sat in the file. */
 const contentHash = ({ position, raw, ...content }: SourceRow) =>
@@ -16,10 +18,16 @@ const contentHash = ({ position, raw, ...content }: SourceRow) =>
 export class ImportsService {
   constructor(@Inject(DB) private readonly db: Db, private readonly audit: AuditService) {}
 
-  importFile(fileName: string, buffer: Buffer, user: SessionUser, today = new Date().toISOString().slice(0, 10)) {
+  importFile(
+    fileName: string,
+    buffer: Buffer,
+    user: SessionUser,
+    today = new Date().toISOString().slice(0, 10),
+    labs = activeLabs(this.db),
+  ) {
     let parsed;
     try {
-      parsed = parseFile(buffer);
+      parsed = parseFile(buffer, labs.map((l) => l.config));
     } catch (e) {
       if (!(e instanceof FileRejected)) throw e;
       const summary = this.record(null, fileName, user, 0, e.message);
@@ -27,19 +35,21 @@ export class ImportsService {
       return summary;
     }
     const { lab, rows } = parsed;
-    const summary = transaction(this.db, () => this.importRows(this.record(lab, fileName, user, rows.length).id, rows, today));
+    const { version } = labs.find((l) => l.config === lab)!;
+    const summary = transaction(this.db, () =>
+      this.importRows(this.record(lab.code, fileName, user, rows.length, null, version).id, rows, today, lab));
     this.audit.log(user, 'IMPORT', summary);
-    return { ...summary, lab, error: null };
+    return { ...summary, lab: lab.code, error: null };
   }
 
-  private record(lab: string | null, fileName: string, user: SessionUser, total: number, error: string | null = null) {
+  private record(lab: string | null, fileName: string, user: SessionUser, total: number, error: string | null = null, version: number | null = null) {
     const { lastInsertRowid } = this.db.prepare(
-      'INSERT INTO imports (lab, file_name, user_id, at, total, imported, held, duplicates, error) VALUES (?,?,?,?,?,0,0,0,?)',
-    ).run(lab, fileName.slice(0, 200), user.id, new Date().toISOString(), total, error);
+      'INSERT INTO imports (lab, lab_version, file_name, user_id, at, total, imported, held, duplicates, error) VALUES (?,?,?,?,?,?,0,0,0,?)',
+    ).run(lab, version, fileName.slice(0, 200), user.id, new Date().toISOString(), total, error);
     return { id: Number(lastInsertRowid), lab, total, imported: 0, held: 0, duplicates: 0, error };
   }
 
-  private importRows(importId: number, rows: SourceRow[], today: string) {
+  private importRows(importId: number, rows: SourceRow[], today: string, lab: LabConfig) {
     const counts = { imported: 0, held: 0, duplicates: 0 };
 
     // Look at the whole file first, so the outcome of a conflict does not depend on row order
@@ -48,7 +58,7 @@ export class ImportsService {
     const add = (m: Map<string, Set<string>>, k: string, v: string) => m.set(k, (m.get(k) ?? new Set()).add(v));
     for (const row of rows) {
       add(versions, row.sourceId.trim(), contentHash(row));
-      const checked = checkRow(row, today).result;
+      const checked = checkRow(row, today, lab).result;
       if (checked) add(identities, checked.nhsNumber, `${nameKey(checked.patientName)}|${checked.birthDate}`);
     }
 
@@ -56,7 +66,7 @@ export class ImportsService {
     for (const row of rows) {
       const sourceId = row.sourceId.trim();
       const hash = contentHash(row);
-      const { result, reasons, possibleFlag } = checkRow(row, today);
+      const { result, reasons, possibleFlag } = checkRow(row, today, lab);
       let outcome: 'imported' | 'held' | 'duplicate' = result ? 'imported' : 'held';
 
       const existing = this.db.prepare('SELECT id, content_hash FROM results WHERE lab = ? AND source_id = ?')
@@ -121,7 +131,7 @@ export class ImportsService {
 
   list() {
     return this.db.prepare(
-      `SELECT i.id, i.lab, i.file_name fileName, i.at, u.name uploadedBy, i.total, i.imported, i.held, i.duplicates, i.error
+      `SELECT i.id, i.lab, i.lab_version labVersion, i.file_name fileName, i.at, u.name uploadedBy, i.total, i.imported, i.held, i.duplicates, i.error
        FROM imports i JOIN users u ON u.id = i.user_id ORDER BY i.id DESC`).all();
   }
 

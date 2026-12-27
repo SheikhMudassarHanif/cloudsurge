@@ -8,15 +8,18 @@ export function openDb(path: string): Db {
     PRAGMA foreign_keys = ON;
     CREATE TABLE IF NOT EXISTS users (
       id INTEGER PRIMARY KEY, username TEXT UNIQUE NOT NULL, name TEXT NOT NULL,
-      role TEXT NOT NULL CHECK (role IN ('DOCTOR','LAB_STAFF')),
+      role TEXT NOT NULL CHECK (role IN ('DOCTOR','LAB_STAFF','ADMIN')),
       password_hash TEXT NOT NULL, failed_logins INTEGER NOT NULL DEFAULT 0, locked_until INTEGER);
     CREATE TABLE IF NOT EXISTS sessions (
       token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), expires_at INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS patients (
       nhs_number TEXT PRIMARY KEY, name TEXT NOT NULL, name_key TEXT NOT NULL, birth_date TEXT NOT NULL,
       identity_conflict INTEGER NOT NULL DEFAULT 0);
+    CREATE TABLE IF NOT EXISTS lab_versions (
+      code TEXT NOT NULL, version INTEGER NOT NULL, config TEXT NOT NULL,
+      published_by TEXT NOT NULL, published_at TEXT NOT NULL, PRIMARY KEY (code, version));
     CREATE TABLE IF NOT EXISTS imports (
-      id INTEGER PRIMARY KEY, lab TEXT, file_name TEXT NOT NULL, user_id INTEGER NOT NULL REFERENCES users(id),
+      id INTEGER PRIMARY KEY, lab TEXT, lab_version INTEGER, file_name TEXT NOT NULL, user_id INTEGER NOT NULL REFERENCES users(id),
       at TEXT NOT NULL, total INTEGER NOT NULL, imported INTEGER NOT NULL, held INTEGER NOT NULL,
       duplicates INTEGER NOT NULL, error TEXT);
     CREATE TABLE IF NOT EXISTS results (

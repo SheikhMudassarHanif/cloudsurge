@@ -1,9 +1,8 @@
-export type Lab = 'A' | 'B' | 'C';
 export type Flag = 'normal' | 'abnormal' | 'critical';
 
 /** One row exactly as a lab sent it, mapped to common field names but not yet trusted. */
 export interface SourceRow {
-  lab: Lab;
+  lab: string;
   position: number; // 1-based position in the uploaded file
   sourceId: string;
   nhsNumber: string;
@@ -22,7 +21,7 @@ export interface SourceRow {
 
 /** A row in the single common format. */
 export interface CleanResult {
-  lab: Lab;
+  lab: string;
   sourceId: string;
   nhsNumber: string;
   patientName: string;

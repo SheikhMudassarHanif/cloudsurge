@@ -139,4 +139,52 @@ describe('the running API', () => {
     const res = await fetch(base + '/auth/logout', { method: 'POST', headers: { cookie: doctor } });
     assert.equal(res.status, 403);
   });
+
+  describe('lab onboarding', () => {
+    let admin = '';
+    const draft = {
+      code: 'D', name: 'Lab D', format: 'csv', dateOrder: 'DMY', fastingGlucose: false,
+      csvHeader: ['id', 'nhs', 'name', 'dob', 'analyte', 'val', 'u', 'taken'],
+      columns: { sourceId: 'id', nhsNumber: 'nhs', fullName: 'name', birthDate: 'dob', testCode: 'analyte', value: 'val', unit: 'u', collected: 'taken' },
+      testAliases: { Kalium: 'K' },
+      unitAliases: { 'mmol/litre': 'mmol/L' },
+    };
+    const sample = 'id,nhs,name,dob,analyte,val,u,taken\nD1,9000000017,Sample Patient,05/04/1980,Kalium,7.0,mmol/litre,01/12/2025';
+    const send = (path: string, config: object, cookie = admin) => {
+      const form = new FormData();
+      form.set('file', new Blob([sample]), 'd.csv');
+      form.set('config', JSON.stringify(config));
+      return call(path, cookie, form);
+    };
+
+    before(async () => { admin = await signIn('ADMIN'); });
+
+    it('is for admins only, and admins cannot read results', async () => {
+      assert.equal((await send('/labs/preview', draft, lab)).status, 403);
+      assert.equal((await call('/labs', doctor)).status, 403);
+      assert.equal((await call('/results/search', admin, {})).status, 403);
+    });
+
+    it('previews without saving, then accepts the new lab once published', async () => {
+      const count = (await results()).length;
+      const preview = await (await send('/labs/preview', draft)).json();
+      assert.deepEqual([preview.imported, preview.rows[0].flag], [1, 'critical']);
+      assert.equal((await results()).length, count);
+      assert.ok((await upload(sample)).body.error); // not published yet
+
+      assert.equal((await send('/labs', draft)).status, 201);
+      assert.equal((await upload(sample)).body.imported, 1);
+    });
+
+    it('refuses aliases that would redefine a known unit or test', async () => {
+      assert.equal((await send('/labs', { ...draft, unitAliases: { 'mg/dL': 'mmol/L' } })).status, 400);
+      assert.equal((await send('/labs', { ...draft, testAliases: { Sodium: 'K' } })).status, 400);
+    });
+
+    it('keeps every published version', async () => {
+      assert.equal((await send('/labs', { ...draft, name: 'Lab D renamed' })).status, 201);
+      const history = await (await call('/labs/D/versions', admin)).json();
+      assert.deepEqual(history.map((v: any) => v.version), [2, 1]);
+    });
+  });
 });

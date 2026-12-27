@@ -10,6 +10,8 @@ import { ImportsController } from './imports/imports.controller';
 import { ImportsService } from './imports/imports.service';
 import { ResultsController } from './results/results.controller';
 import { ResultsService } from './results/results.service';
+import { LabsController } from './labs/labs.controller';
+import { LabsService } from './labs/labs.service';
 import { seed } from './core/seed';
 
 export async function createApp(dbPath: string) {
@@ -17,9 +19,9 @@ export async function createApp(dbPath: string) {
   seed(db);
 
   @Module({
-    controllers: [AuthController, ImportsController, ResultsController],
+    controllers: [AuthController, ImportsController, ResultsController, LabsController],
     providers: [
-      { provide: DB, useValue: db }, AuditService, AuthService, ImportsService, ResultsService,
+      { provide: DB, useValue: db }, AuditService, AuthService, ImportsService, ResultsService, LabsService,
       { provide: APP_GUARD, useClass: AuthGuard },
     ],
   })

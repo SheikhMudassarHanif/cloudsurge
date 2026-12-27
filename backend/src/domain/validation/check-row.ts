@@ -1,15 +1,15 @@
-import { displayName, normaliseNhsNumber, parseDate, parseValue, DateOrder } from './fields';
+import type { LabConfig } from '../lab-config';
+import { displayName, normaliseNhsNumber, parseDate, parseValue } from './fields';
 import { flagResult } from './flagging';
-import { conversionFactor, PLAUSIBLE, REFERENCE, testCodeFor } from './reference';
-import { Checked, Lab, SourceRow } from '../types';
-
-const DATE_ORDER: Record<Lab, DateOrder> = { A: 'DMY', B: 'ISO', C: 'MDY' };
+import { conversionFactor, PLAUSIBLE, REFERENCE, testCodeFor, unitKey } from './reference';
+import type { Checked, SourceRow } from '../types';
 
 /** Validates one row. Collects every problem rather than stopping at the first. */
-export function checkRow(row: SourceRow, today: string): Checked {
+export function checkRow(row: SourceRow, today: string, lab: LabConfig): Checked {
   const reasons: string[] = [];
   const notes: string[] = [];
-  const order = DATE_ORDER[row.lab];
+  const order = lab.dateOrder;
+  const testFor = (name: string) => testCodeFor(name) ?? lab.testAliases[name.trim().toUpperCase()];
   if (row.shapeError) return { reasons: [row.shapeError] };
 
   if (!row.sourceId.trim()) reasons.push('Missing result ID');
@@ -30,16 +30,17 @@ export function checkRow(row: SourceRow, today: string): Checked {
   else if (collectedDay > today) reasons.push(`Collection date ${collectedDay} is in the future`);
   else if (birthDate && collectedDay < birthDate) reasons.push('Collected before the date of birth');
 
-  const code = testCodeFor(row.testCode);
+  const code = testFor(row.testCode);
   const ref = code ? REFERENCE.get(code) : undefined;
   if (!code || !ref) reasons.push(`Unknown test "${row.testCode.trim()}"`);
-  else if (row.testName.trim() && testCodeFor(row.testName) !== code) reasons.push('Test code and test name disagree');
+  else if (row.testName.trim() && testFor(row.testName) !== code) reasons.push('Test code and test name disagree');
 
   const parsed = parseValue(row.value);
   if (!row.value.trim()) reasons.push('No result value');
   else if (!parsed) reasons.push(`Result is not a number: "${row.value.trim()}"`);
 
-  const factor = code ? conversionFactor(code, row.unit) : undefined;
+  const unit = lab.unitAliases[unitKey(row.unit)] ?? row.unit;
+  const factor = code ? conversionFactor(code, unit) : undefined;
   if (!row.unit.trim()) reasons.push('Missing unit');
   else if (code && factor === undefined) reasons.push(`Unit "${row.unit.trim()}" is not recognised for this test`);
 
@@ -55,7 +56,7 @@ export function checkRow(row: SourceRow, today: string): Checked {
       if (!parsed.comparator && (value < min || value > max))
         reasons.push(`Implausible value ${value} ${ref.unit}: check the unit or for a typing error`);
     }
-    if (code === 'GLU' && row.lab !== 'A') notes.push('Lab did not state fasting status; fasting range applied');
+    if (code === 'GLU' && !lab.fastingGlucose) notes.push('Lab did not state fasting status; fasting range applied');
     if (factor !== 1) notes.push(`Converted from ${row.value.trim()} ${row.unit.trim()}`);
   }
 
@@ -78,7 +79,7 @@ export function checkRow(row: SourceRow, today: string): Checked {
       unit: ref!.unit,
       originalValue: row.value.trim(),
       originalUnit: row.unit.trim(),
-      collectedAt: row.lab === 'B' ? row.collected.trim() : collectedDay!,
+      collectedAt: order === 'ISO' ? row.collected.trim() : collectedDay!,
       flag: flag!,
       labFlag: row.labFlag,
       notes,
