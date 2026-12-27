@@ -132,6 +132,13 @@ describe('the running API', () => {
     assert.ok((await results()).some((r) => r.notes.some((n: string) => n.startsWith('Corrected by'))));
   });
 
+  it('explains a held record and shows the other version of it', async () => {
+    const rows = await held();
+    const row = rows.find((r) => r.sourceId === 'T2' && r.source.value === '7.1');
+    assert.match(row.severityReason, /6\.5 or higher/);
+    assert.match(row.related[0], /same ID: K 4\.1/);
+  });
+
   it('records who reviewed a result, once', async () => {
     const [r] = await results();
     assert.equal((await call(`/results/${r.id}/review`, doctor, undefined, 'POST')).status, 200);

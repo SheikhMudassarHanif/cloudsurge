@@ -19,7 +19,7 @@ export default function ResultsTable({ results, onReview }: { results: Result[];
               <div className="value">{r.comparator}{r.value} {r.unit}</div>
               {!!r.disputed && <div className="warn">Disputed: the lab later sent a different version</div>}
             </td>
-            <td><span className="badge">{r.flag}</span></td>
+            <td><span className="badge">{r.flag}</span><div className="note">{r.range}</div></td>
             <td>{ukDate(r.collectedAt)}</td>
             <td>{r.lab}</td>
             <td>

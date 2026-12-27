@@ -5,6 +5,7 @@ import type { SessionUser } from '../auth/auth.service';
 import { transaction, type Db } from '../core/database';
 import type { LabConfig } from '../domain/lab-config';
 import { checkRow } from '../domain/validation/check-row';
+import { explainHeld } from '../domain/validation/explain';
 import { nameKey, normaliseNhsNumber } from '../domain/validation/fields';
 import { FileRejected, parseFile } from '../domain/parsing/parse-file';
 import type { CleanResult, SourceRow } from '../domain/types';
@@ -148,6 +149,29 @@ export class ImportsService {
     const seen = new Set<string>();
     return rows
       .filter((r) => !unique || (!seen.has(r.hash) && !!seen.add(r.hash)))
-      .map(({ hash, ...r }) => ({ ...r, reasons: JSON.parse(r.reasons), raw: JSON.parse(r.raw), source: JSON.parse(r.source) }));
+      .map(({ hash, ...r }) => {
+        const source: SourceRow = JSON.parse(r.source);
+        return {
+          ...r, source, reasons: JSON.parse(r.reasons), raw: JSON.parse(r.raw),
+          severityReason: explainHeld(source.testCode, source.value, source.unit),
+          related: this.related(r.lab, r.sourceId, hash),
+        };
+      });
+  }
+
+  /** What a person needs beside a held row: other versions of it, and what was already imported. */
+  private related(lab: string, sourceId: string, hash: string): string[] {
+    if (!sourceId) return [];
+    const others = this.db.prepare(
+      `SELECT r.position, r.source FROM import_rows r JOIN imports i ON i.id = r.import_id
+       WHERE i.lab = ? AND r.source_id = ? AND r.content_hash <> ? GROUP BY r.content_hash`).all(lab, sourceId, hash) as any[];
+    const imported = this.db.prepare('SELECT comparator, value, unit FROM results WHERE lab = ? AND source_id = ?').get(lab, sourceId) as any;
+    return [
+      ...others.map((o) => {
+        const s: SourceRow = JSON.parse(o.source);
+        return `Row ${o.position} has the same ID: ${s.testCode} ${s.value} ${s.unit}, collected ${s.collected}`;
+      }),
+      ...(imported ? [`Already imported under this ID: ${imported.comparator}${imported.value} ${imported.unit}`] : []),
+    ];
   }
 }
