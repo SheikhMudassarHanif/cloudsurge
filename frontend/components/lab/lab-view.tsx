@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../lib/api';
 import type { ImportSummary, ReviewRow, Run } from '../../lib/types';
 import ReviewTable from '../shared/review-table';
+import ResolveRow from './resolve-row';
 
 export default function LabView({ run }: { run: Run }) {
   const [imports, setImports] = useState<ImportSummary[]>([]);
@@ -53,7 +54,10 @@ export default function LabView({ run }: { run: Run }) {
       </table>
 
       <h2>Review list ({review.length})</h2>
-      <ReviewTable rows={review} />
+      <ReviewTable
+        rows={review}
+        actions={(row) => row.outcome === 'held' && <ResolveRow row={row} run={run} onDone={load} />}
+      />
     </>
   );
 }

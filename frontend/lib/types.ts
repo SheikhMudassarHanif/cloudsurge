@@ -7,6 +7,7 @@ export type Run = (action: () => Promise<void>) => Promise<void>;
 export type ReviewRow = {
   id: number; fileName: string; lab: string | null; position: number; outcome: string;
   sourceId: string; reasons: string[]; possibleFlag: string | null; raw: unknown;
+  source: Record<string, string>; knownName: string | null; knownBirthDate: string | null;
 };
 
 export type Result = {

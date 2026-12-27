@@ -36,6 +36,9 @@ Every row ends as **imported**, **held** (with all its reasons) or **duplicate**
 | Unquoted comma shifts columns; test with no range (VITD) | Held |
 | Name order, capitals, spaces, lower-case codes, BOM, spaced NHS numbers | Normalised |
 
+## Resolving held rows
+Lab Staff can **correct and import** a held row (same checks as an upload, must match the patient on file) or **dismiss** it. Both need a reason and are audited; the original is kept and the doctor sees what was changed. Nothing is merged automatically.
+
 ## Security
 Scrypt password hashes; server-side sessions (15 min idle, HttpOnly SameSite=Strict cookie, only the token hash stored); lockout after 5 failures; every endpoint closed by default and role-checked on the server; CSRF header; search terms sent in the body, not the URL; `no-store` responses; append-only audit log (database triggers); lab exports are git-ignored.
 
@@ -47,7 +50,7 @@ Scrypt password hashes; server-side sessions (15 min idle, HttpOnly SameSite=Str
 - Admins only see patient data in the sample they upload themselves; in real use samples should be synthetic.
 
 ## Not done
-No screen to correct or resolve held rows. On an identity conflict between uploads, the first one imported is treated as the known patient. Local HTTP only, database not encrypted, no password change. Audit screen shows the latest 200 entries. Production would need TLS, encryption at rest and managed accounts.
+Corrections need no second person's approval, and an already imported result cannot be edited. On an identity conflict between uploads, the first one imported is treated as the known patient. Local HTTP only, database not encrypted, no password change. Audit screen shows the latest 200 entries. Production would need TLS, encryption at rest and managed accounts.
 
 ## Architecture
 See [docs/architecture.md](docs/architecture.md).

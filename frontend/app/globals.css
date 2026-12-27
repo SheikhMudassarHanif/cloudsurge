@@ -61,3 +61,7 @@ fieldset label { display: inline-grid; gap: 4px; align-content: start; }
 fieldset input[type=checkbox] { justify-self: start; }
 textarea { min-width: 280px; min-height: 60px; }
 .labs { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.resolve { display: grid; gap: 8px; min-width: 240px; }
+.resolve label { display: grid; gap: 2px; font-size: 12px; color: var(--muted); }
+.resolve p { margin: 0; }
