@@ -1,0 +1,142 @@
+// All patients and values here are invented for testing.
+import { strict as assert } from 'node:assert';
+import { after, before, describe, it } from 'node:test';
+import { createApp } from '../src/app';
+import { parseDate, parseValue } from '../src/domain/fields';
+import { flagResult, flagValue } from '../src/domain/flagging';
+import { REFERENCE } from '../src/domain/reference';
+import { SEED_USERS } from '../src/seed';
+
+const A_HEAD = 'result_id,nhs_number,patient_name,date_of_birth,test_code,test_name,result,unit,collected_date';
+const C_HEAD = 'Accession No,Patient,DOB,NHS No,Analyte,Value,Units,Collected';
+const NHS = '9000000009';
+const a = (id: string, value: string, o: { unit?: string; dob?: string; nhs?: string } = {}) =>
+  `${id},${o.nhs ?? NHS},Test Person,${o.dob ?? '05/04/1980'},K,Potassium,${value},${o.unit ?? 'mmol/L'},01/12/2025`;
+
+describe('flags and parsing', () => {
+  const k = REFERENCE.get('K')!;
+
+  it('treats normal limits as inclusive-normal and critical limits as inclusive-critical', () => {
+    assert.deepEqual([2.5, 2.6, 3.5, 5.3, 5.4, 6.5].map((v) => flagValue(v, k)),
+      ['critical', 'abnormal', 'normal', 'normal', 'abnormal', 'critical']);
+  });
+
+  it('flags "<" and ">" results only when the answer is certain', () => {
+    assert.equal(flagResult(300, '>', REFERENCE.get('CRP')!), 'critical');
+    assert.equal(flagResult(0.1, '<', REFERENCE.get('TSH')!), 'abnormal');
+    assert.equal(flagResult(5, '>', k), null); // could be abnormal or critical
+  });
+
+  it('reads dates in the lab\'s own order and rejects impossible ones', () => {
+    assert.equal(parseDate('03/12/1948', 'DMY'), '1948-12-03');
+    assert.equal(parseDate('03/12/1948', 'MDY'), '1948-03-12');
+    assert.equal(parseDate('31/11/2026', 'DMY'), null);
+    assert.equal(parseValue('1,250')!.value, 1250);
+    assert.equal(parseValue('1,25'), null); // could be a decimal comma
+    assert.equal(parseValue('PENDING'), null);
+  });
+});
+
+describe('the running API', () => {
+  let base = '';
+  let t: Awaited<ReturnType<typeof createApp>>;
+  let doctor = '';
+  let lab = '';
+
+  const call = (path: string, cookie = '', body?: unknown, method = body ? 'POST' : 'GET') =>
+    fetch(base + path, {
+      method,
+      headers: { cookie, 'x-requested-with': 'lab-portal', ...(body && !(body instanceof FormData) ? { 'content-type': 'application/json' } : {}) },
+      body: body instanceof FormData ? body : body ? JSON.stringify(body) : undefined,
+    });
+  const upload = async (content: string, cookie = lab) => {
+    const form = new FormData();
+    form.set('file', new Blob([content]), 'test.csv');
+    const res = await call('/imports', cookie, form);
+    return { status: res.status, body: await res.json() };
+  };
+  const signIn = async (role: string) => {
+    const u = SEED_USERS.find((x) => x.role === role)!;
+    const res = await call('/auth/login', '', { username: u.username, password: u.password });
+    return res.headers.get('set-cookie')!.split(';')[0];
+  };
+  const results = async () => (await call('/results/search', doctor, {})).json() as Promise<any[]>;
+  const held = async () => (await call('/held-results', doctor)).json() as Promise<any[]>;
+
+  before(async () => {
+    t = await createApp(':memory:');
+    await t.app.listen(0, '127.0.0.1');
+    base = await t.app.getUrl();
+    doctor = await signIn('DOCTOR');
+    lab = await signIn('LAB_STAFF');
+  });
+  after(() => t.app.close());
+
+  it('keeps each role to its own tasks', async () => {
+    assert.equal((await call('/results/search', '', {})).status, 401);
+    assert.equal((await call('/results/search', lab, {})).status, 403);
+    assert.equal((await call('/audit', lab)).status, 403);
+    assert.equal((await upload(A_HEAD, doctor)).status, 403);
+    assert.equal((await call('/imports/review-list', doctor)).status, 403);
+  });
+
+  it('accounts for every row, and holds anything unsafe', async () => {
+    const file = [A_HEAD,
+      a('T1', '4.0'), a('T1', '4.0'),              // exact duplicate
+      a('T2', '4.1'), a('T2', '7.1'),              // same ID, different values
+      a('T3', '4.0', { nhs: '9000000008' }),       // bad check digit
+      a('T4', '4.0', { unit: '' }),
+      a('T5', 'HAEMOLYSED'),
+    ].join('\n');
+    const { body } = await upload(file);
+    assert.deepEqual([body.total, body.imported, body.duplicates, body.held], [7, 1, 1, 5]);
+    assert.equal((await results()).length, 1);
+    const critical = (await held()).filter((r) => r.possibleFlag === 'critical');
+    assert.equal(critical.length, 1); // the held 7.1 is still visible to a doctor
+  });
+
+  it('is safe to upload twice, and disputes a result that later changes', async () => {
+    assert.equal((await upload([A_HEAD, a('T1', '4.0')].join('\n'))).body.duplicates, 1);
+    assert.equal((await upload([A_HEAD, a('T1', '6.9')].join('\n'))).body.held, 1);
+    const [r] = await results();
+    assert.equal(r.value, 4);
+    assert.equal(r.disputed, 1);
+  });
+
+  it('never merges a different date of birth into the same patient', async () => {
+    const { body } = await upload([A_HEAD, a('T9', '4.0', { dob: '04/05/1980' })].join('\n'));
+    assert.equal(body.held, 1);
+    assert.equal((await results())[0].identityConflict, 1);
+  });
+
+  it('converts Lab C units and month-first dates', async () => {
+    await upload([C_HEAD, 'C1,"PERSON, Test",04/05/1980,9000000009,HGB,6.4,g/dL,12/07/2025'].join('\n'));
+    const r = (await results()).find((x) => x.testName === 'Haemoglobin');
+    assert.deepEqual([r.value, r.unit, r.flag, r.collectedAt], [64, 'g/L', 'critical', '2025-12-07']);
+  });
+
+  it('records who reviewed a result, once', async () => {
+    const [r] = await results();
+    assert.equal((await call(`/results/${r.id}/review`, doctor, undefined, 'POST')).status, 200);
+    assert.equal((await call(`/results/${r.id}/review`, doctor, undefined, 'POST')).status, 409);
+    const after = (await results()).find((x) => x.id === r.id);
+    assert.equal(after.reviewedBy, 'Dr Demo');
+    assert.ok(after.reviewedAt);
+  });
+
+  it('keeps an audit log that cannot be edited or deleted', () => {
+    assert.throws(() => t.db.exec('DELETE FROM audit_log'), /append-only/);
+    assert.throws(() => t.db.exec(`UPDATE audit_log SET username = 'x'`), /append-only/);
+  });
+
+  it('locks an account after repeated wrong passwords', async () => {
+    const attempt = () => call('/auth/login', '', { username: 'labstaff', password: 'wrong' });
+    for (let i = 0; i < 5; i++) assert.equal((await attempt()).status, 401);
+    assert.equal((await attempt()).status, 429);
+  });
+
+  it('rejects a changing request that lacks the CSRF header', async () => {
+    const res = await fetch(base + '/auth/logout', { method: 'POST', headers: { cookie: doctor } });
+    assert.equal(res.status, 403);
+  });
+});
