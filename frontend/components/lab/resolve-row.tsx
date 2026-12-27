@@ -36,7 +36,7 @@ export default function ResolveRow({ row, run, onDone }: { row: ReviewRow; run: 
         <label key={name}>{label}<input name={name} defaultValue={row.source[name]} /></label>
       ))}
       <label>Reason (required)<input name="reason" /></label>
-      <p className="note">Keep dates in the same format the lab sent.</p>
+      <p className="note">Change a field only after confirming it with the lab. If the record is right as it stands, just give a reason. Keep dates in the format the lab sent.</p>
       {error && <p className="warn" role="alert">{error}</p>}
       <button className="primary">Correct and import</button>
       <button type="button" onClick={(e) => void send('dismiss', e.currentTarget.form!)}>Dismiss</button>
