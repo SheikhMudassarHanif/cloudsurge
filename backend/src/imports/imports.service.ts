@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { createHash } from 'node:crypto';
+import { CommentsService } from '../comments/comments.service';
 import { AuditService, DB } from '../core/audit.service';
 import type { SessionUser } from '../auth/auth.service';
 import { transaction, type Db } from '../core/database';
@@ -17,7 +18,8 @@ const contentHash = ({ position, raw, ...content }: SourceRow) =>
 
 @Injectable()
 export class ImportsService {
-  constructor(@Inject(DB) private readonly db: Db, private readonly audit: AuditService) {}
+  constructor(@Inject(DB) private readonly db: Db, private readonly audit: AuditService,
+    private readonly comments: CommentsService) {}
 
   importFile(
     fileName: string,
@@ -155,6 +157,7 @@ export class ImportsService {
           ...r, source, reasons: JSON.parse(r.reasons), raw: JSON.parse(r.raw),
           severityReason: explainHeld(source.testCode, source.value, source.unit),
           related: this.related(r.lab, r.sourceId, hash),
+          comments: this.comments.of(hash),
         };
       });
   }

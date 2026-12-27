@@ -1,5 +1,6 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import type { SessionUser } from '../auth/auth.service';
+import { CommentsService } from '../comments/comments.service';
 import { AuditService, DB } from '../core/audit.service';
 import { openDb, type Db } from '../core/database';
 import { InvalidLabConfig, LabConfig, parseLabConfig } from '../domain/lab-config';
@@ -24,7 +25,8 @@ export class LabsService {
     try {
       scratch.prepare(`INSERT INTO users (id, username, name, role, password_hash) VALUES (?,?,?,?,'')`)
         .run(user.id, user.username, user.name, user.role);
-      const imports = new ImportsService(scratch, new AuditService(scratch));
+      const scratchAudit = new AuditService(scratch);
+      const imports = new ImportsService(scratch, scratchAudit, new CommentsService(scratch, scratchAudit));
       const summary = imports.importFile('sample', sample, user, undefined, [{ config, version: 0 }]);
       const imported = scratch.prepare(
         `SELECT r.source_id sourceId, p.name patientName, p.birth_date birthDate, r.test_name testName,

@@ -1,5 +1,6 @@
 import { BadRequestException, Body, Controller, Get, HttpCode, Param, ParseIntPipe, Post, Req, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { CommentsService } from '../comments/comments.service';
 import { AuditService } from '../core/audit.service';
 import { Roles } from '../auth/auth.guard';
 import { ImportsService } from './imports.service';
@@ -12,6 +13,7 @@ export class ImportsController {
     private readonly imports: ImportsService,
     private readonly review: ReviewService,
     private readonly audit: AuditService,
+    private readonly comments: CommentsService,
   ) {}
 
   @Post('rows/:id/correct') @HttpCode(200)
@@ -22,6 +24,11 @@ export class ImportsController {
   @Post('rows/:id/dismiss') @HttpCode(200)
   dismiss(@Param('id', ParseIntPipe) id: number, @Body() body: any, @Req() req: any) {
     return this.review.dismiss(id, body?.reason, req.user);
+  }
+
+  @Post('rows/:id/comments') @HttpCode(200)
+  comment(@Param('id', ParseIntPipe) id: number, @Body() body: any, @Req() req: any) {
+    return this.comments.add('import_rows', id, body?.body, req.user);
   }
 
   @Post()

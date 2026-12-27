@@ -40,6 +40,13 @@ export function openDb(path: string): Db {
       possible_flag TEXT, raw TEXT NOT NULL, source TEXT NOT NULL,
       resolution TEXT CHECK (resolution IN ('corrected','dismissed')),
       resolved_by INTEGER REFERENCES users(id), resolved_at TEXT, resolution_reason TEXT);
+    CREATE TABLE IF NOT EXISTS comments (
+      id INTEGER PRIMARY KEY, content_hash TEXT NOT NULL, user_id INTEGER NOT NULL REFERENCES users(id),
+      at TEXT NOT NULL, body TEXT NOT NULL);
+    CREATE TRIGGER IF NOT EXISTS comments_no_update BEFORE UPDATE ON comments
+      BEGIN SELECT RAISE(ABORT, 'comments are append-only'); END;
+    CREATE TRIGGER IF NOT EXISTS comments_no_delete BEFORE DELETE ON comments
+      BEGIN SELECT RAISE(ABORT, 'comments are append-only'); END;
     CREATE TABLE IF NOT EXISTS audit_log (
       id INTEGER PRIMARY KEY, at TEXT NOT NULL, user_id INTEGER, username TEXT NOT NULL,
       action TEXT NOT NULL, detail TEXT NOT NULL);

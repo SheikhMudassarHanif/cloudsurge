@@ -32,6 +32,18 @@ export default function DoctorView({ run }: { run: Run }) {
       await load();
     });
 
+  // updates the one row in place, so the list does not reload under the doctor
+  const comment = async (id: number, body: string) => {
+    let saved = false;
+    await run(async () => {
+      await api(`/results/${id}/comments`, { body });
+      saved = true;
+      const fresh = await api<Result[]>('/results/search', { criticalOnly, patient: patient.current?.value.trim() ?? '' });
+      setResults(fresh);
+    });
+    return saved;
+  };
+
   const critical = held.filter((h) => h.possibleFlag === 'critical').length;
 
   return (
@@ -61,7 +73,7 @@ export default function DoctorView({ run }: { run: Run }) {
           {filtered ? 'No results match this filter.' : 'No results yet. Lab Staff need to upload the lab files first.'}
         </div>
       ) : (
-        <ResultsTable results={results} onReview={review} />
+        <ResultsTable results={results} onReview={review} onComment={comment} />
       )}
 
       <AuditLog run={run} />

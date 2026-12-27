@@ -16,6 +16,16 @@ export default function LabView({ run }: { run: Run }) {
   }, []);
   useEffect(() => { void run(load); }, [run, load]);
 
+  const comment = async (id: number, body: string) => {
+    let saved = false;
+    await run(async () => {
+      await api(`/imports/rows/${id}/comments`, { body });
+      saved = true;
+      await load();
+    });
+    return saved;
+  };
+
   return (
     <>
       <h2>Upload a lab file</h2>
@@ -56,6 +66,7 @@ export default function LabView({ run }: { run: Run }) {
       <h2>Review list ({review.length})</h2>
       <ReviewTable
         rows={review}
+        onComment={comment}
         actions={(row) => row.outcome === 'held' && <ResolveRow row={row} run={run} onDone={load} />}
       />
     </>

@@ -139,6 +139,24 @@ describe('the running API', () => {
     assert.match(row.related[0], /same ID: K 4\.1/);
   });
 
+  it('keeps a lab comment with the record after it is imported', async () => {
+    await upload([A_HEAD, a('N1', '4.0', { unit: '' })].join('\n'));
+    const row = ((await (await call('/imports/review-list', lab)).json()) as any[]).find((r) => r.sourceId === 'N1');
+    const path = `/imports/rows/${row.id}/comments`;
+
+    assert.equal((await call(path, doctor, { body: 'not my list' })).status, 403);
+    assert.equal((await call(path, lab, { body: '  ' })).status, 400);
+    assert.equal((await call(path, lab, { body: 'Phoned the lab' })).status, 200);
+    await call(`/imports/rows/${row.id}/correct`, lab, { changes: { unit: 'mmol/L' }, reason: 'Confirmed with lab' });
+
+    const result = (await results()).find((r) => r.comments.length);
+    assert.equal(result.comments[0].body, 'Phoned the lab');
+    assert.equal((await call(`/results/${result.id}/comments`, lab, { body: 'x' })).status, 403);
+    assert.equal((await call(`/results/${result.id}/comments`, doctor, { body: 'Repeat in a week' })).status, 200);
+    assert.equal((await results()).find((r) => r.id === result.id).comments.length, 2);
+    assert.throws(() => t.db.exec('DELETE FROM comments'), /append-only/);
+  });
+
   it('records who reviewed a result, once', async () => {
     const [r] = await results();
     assert.equal((await call(`/results/${r.id}/review`, doctor, undefined, 'POST')).status, 200);
