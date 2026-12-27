@@ -19,6 +19,7 @@ export default function LabView({ run }: { run: Run }) {
     <>
       <h2>Upload a lab file</h2>
       <form
+        className="toolbar card"
         onSubmit={(e) => {
           e.preventDefault();
           const form = e.currentTarget;
@@ -34,7 +35,7 @@ export default function LabView({ run }: { run: Run }) {
         }}
       >
         <input type="file" name="file" accept=".csv,.json" required />
-        <button>Upload</button>
+        <button className="primary">Upload</button>
       </form>
       <p role="status"><strong>{message}</strong></p>
 

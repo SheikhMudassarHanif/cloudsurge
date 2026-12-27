@@ -27,16 +27,18 @@ export default function Page() {
   if (!user) return <LoginForm run={run} error={error} onSignedIn={setUser} />;
 
   return (
-    <main>
-      <header>
+    <>
+      <header className="topbar">
         <h1>Lab Results Portal</h1>
         <div>
-          {user.name} ({user.role === 'DOCTOR' ? 'Doctor' : 'Lab Staff'}){' '}
+          {user.name} · {user.role === 'DOCTOR' ? 'Doctor' : 'Lab Staff'}
           <button onClick={() => run(async () => { await api('/auth/logout', undefined, 'POST'); setUser(null); })}>Sign out</button>
         </div>
       </header>
-      <p className="error" role="alert">{error}</p>
-      {user.role === 'DOCTOR' ? <DoctorView run={run} /> : <LabView run={run} />}
-    </main>
+      <main className="page">
+        <p className="error" role="alert">{error}</p>
+        {user.role === 'DOCTOR' ? <DoctorView run={run} /> : <LabView run={run} />}
+      </main>
+    </>
   );
 }

@@ -14,7 +14,7 @@ export default function LoginForm({ run, error, onSignedIn }: { run: Run; error:
       <h1>Lab Results Portal</h1>
       <input name="username" placeholder="Username" autoComplete="username" required />
       <input name="password" type="password" placeholder="Password" autoComplete="current-password" required />
-      <button>Sign in</button>
+      <button className="primary">Sign in</button>
       <p className="error" role="alert">{error}</p>
     </form>
   );
