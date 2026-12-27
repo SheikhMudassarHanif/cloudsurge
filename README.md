@@ -45,16 +45,6 @@ Doctors comment on results; Lab Staff comment on held rows. A note on a held row
 ## Security
 Scrypt password hashes; server-side sessions (15 min idle, HttpOnly SameSite=Strict cookie, only the token hash stored); lockout after 5 failures; every endpoint closed by default and role-checked on the server; CSRF header; search terms sent in the body, not the URL; `no-store` responses; append-only audit log (database triggers); lab exports are git-ignored.
 
-## Assumptions
-- Lab B and C glucose is treated as fasting (noted on the result).
-- Collection dates have no time zone in A and C; they are stored as dates.
-- Only Doctors see the audit log (there is no admin role).
-- Plausibility limits in `reference.ts` are mine and need clinical sign-off.
-- Admins only see patient data in the sample they upload themselves; in real use samples should be synthetic.
-
-## Not done
-Corrections need no second person's approval, and an already imported result cannot be edited. On an identity conflict between uploads, the first one imported is treated as the known patient. Local HTTP only, database not encrypted, no password change. Audit screen shows the latest 200 entries. Production would need TLS, encryption at rest and managed accounts.
-
 ## Architecture
 See [docs/architecture.md](docs/architecture.md).
 
