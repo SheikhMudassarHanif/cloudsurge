@@ -57,3 +57,6 @@ Corrections need no second person's approval, and an already imported result can
 
 ## Architecture
 See [docs/architecture.md](docs/architecture.md).
+
+## How AI was used
+AI (Claude) was used only as a development tool: it analysed the brief and sample data, wrote the code and tests, and checked the output. The running portal uses no AI, LLM or API key.
