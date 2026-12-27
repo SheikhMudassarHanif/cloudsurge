@@ -1,7 +1,7 @@
 import { BadRequestException, Controller, Get, Post, Req, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { AuditService } from '../audit.service';
-import { Roles } from '../auth/guard';
+import { AuditService } from '../core/audit.service';
+import { Roles } from '../auth/auth.guard';
 import { ImportsService } from './imports.service';
 
 @Controller('imports')

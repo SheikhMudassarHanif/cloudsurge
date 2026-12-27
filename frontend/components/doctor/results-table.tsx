@@ -1,0 +1,35 @@
+import { ukDate } from '../../lib/format';
+import type { Result } from '../../lib/types';
+
+export default function ResultsTable({ results, onReview }: { results: Result[]; onReview: (id: number) => void }) {
+  return (
+    <table>
+      <thead><tr><th>Patient</th><th>Test</th><th>Result</th><th>Flag</th><th>Collected</th><th>Lab</th><th>Review</th></tr></thead>
+      <tbody>
+        {results.map((r) => (
+          <tr key={r.id} className={r.flag}>
+            <td>
+              {r.patientName}
+              <div className="note">NHS {r.nhsNumber} · born {ukDate(r.birthDate)}</div>
+              {!!r.identityConflict && <div className="warn">Identity conflict: check patient details</div>}
+              {!!r.hasHeld && <div className="warn">This patient also has held records</div>}
+            </td>
+            <td>{r.testName}{r.notes.map((n) => <div className="note" key={n}>{n}</div>)}</td>
+            <td>
+              {r.comparator}{r.value} {r.unit}
+              {!!r.disputed && <div className="warn">Disputed: the lab later sent a different version</div>}
+            </td>
+            <td><span className="badge">{r.flag}</span></td>
+            <td>{ukDate(r.collectedAt)}</td>
+            <td>{r.lab}</td>
+            <td>
+              {r.reviewedAt
+                ? `${r.reviewedBy}, ${new Date(r.reviewedAt).toLocaleString('en-GB')}`
+                : <button onClick={() => onReview(r.id)}>Mark reviewed</button>}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}

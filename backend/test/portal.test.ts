@@ -1,11 +1,11 @@
 // All patients and values here are invented for testing.
 import { strict as assert } from 'node:assert';
 import { after, before, describe, it } from 'node:test';
-import { createApp } from '../src/app';
-import { parseDate, parseValue } from '../src/domain/fields';
-import { flagResult, flagValue } from '../src/domain/flagging';
-import { REFERENCE } from '../src/domain/reference';
-import { SEED_USERS } from '../src/seed';
+import { createApp } from '../src/app.module';
+import { parseDate, parseValue } from '../src/domain/validation/fields';
+import { flagResult, flagValue } from '../src/domain/validation/flagging';
+import { REFERENCE } from '../src/domain/validation/reference';
+import { SEED_USERS } from '../src/core/seed';
 
 const A_HEAD = 'result_id,nhs_number,patient_name,date_of_birth,test_code,test_name,result,unit,collected_date';
 const C_HEAD = 'Accession No,Patient,DOB,NHS No,Analyte,Value,Units,Collected';

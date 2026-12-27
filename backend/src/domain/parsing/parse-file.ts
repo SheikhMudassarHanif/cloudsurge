@@ -1,5 +1,5 @@
 import { parse } from 'csv-parse/sync';
-import { Lab, SourceRow } from './types';
+import { Lab, SourceRow } from '../types';
 
 export class FileRejected extends Error {}
 

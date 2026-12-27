@@ -1,15 +1,16 @@
 import 'reflect-metadata';
 import { Module } from '@nestjs/common';
 import { APP_GUARD, NestFactory } from '@nestjs/core';
-import { AuditService, DB } from './audit.service';
+import { AuditService, DB } from './core/audit.service';
 import { AuthController } from './auth/auth.controller';
 import { AuthService } from './auth/auth.service';
-import { AuthGuard } from './auth/guard';
-import { openDb } from './db';
+import { AuthGuard } from './auth/auth.guard';
+import { openDb } from './core/database';
 import { ImportsController } from './imports/imports.controller';
 import { ImportsService } from './imports/imports.service';
 import { ResultsController } from './results/results.controller';
-import { seed } from './seed';
+import { ResultsService } from './results/results.service';
+import { seed } from './core/seed';
 
 export async function createApp(dbPath: string) {
   const db = openDb(dbPath);
@@ -18,7 +19,7 @@ export async function createApp(dbPath: string) {
   @Module({
     controllers: [AuthController, ImportsController, ResultsController],
     providers: [
-      { provide: DB, useValue: db }, AuditService, AuthService, ImportsService,
+      { provide: DB, useValue: db }, AuditService, AuthService, ImportsService, ResultsService,
       { provide: APP_GUARD, useClass: AuthGuard },
     ],
   })

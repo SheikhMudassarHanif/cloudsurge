@@ -1,7 +1,7 @@
 import { HttpException, Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
-import { AuditService, DB } from '../audit.service';
-import type { Db } from '../db';
+import { AuditService, DB } from '../core/audit.service';
+import type { Db } from '../core/database';
 import { hashPassword, verifyPassword } from './passwords';
 
 export type Role = 'DOCTOR' | 'LAB_STAFF';

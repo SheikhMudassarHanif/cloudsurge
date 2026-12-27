@@ -1,11 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { createHash } from 'node:crypto';
-import { AuditService, DB } from '../audit.service';
+import { AuditService, DB } from '../core/audit.service';
 import type { SessionUser } from '../auth/auth.service';
-import { transaction, type Db } from '../db';
-import { checkRow } from '../domain/check';
-import { nameKey, normaliseNhsNumber } from '../domain/fields';
-import { FileRejected, parseFile } from '../domain/parsers';
+import { transaction, type Db } from '../core/database';
+import { checkRow } from '../domain/validation/check-row';
+import { nameKey, normaliseNhsNumber } from '../domain/validation/fields';
+import { FileRejected, parseFile } from '../domain/parsing/parse-file';
 import type { CleanResult, SourceRow } from '../domain/types';
 
 /** Hash of what the lab said about the record, ignoring where it sat in the file. */

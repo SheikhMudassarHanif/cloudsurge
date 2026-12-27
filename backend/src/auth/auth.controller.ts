@@ -1,7 +1,7 @@
 import { BadRequestException, Body, Controller, Get, HttpCode, Post, Req, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { AuthService } from './auth.service';
-import { COOKIE, Public, readToken } from './guard';
+import { COOKIE, Public, readToken } from './auth.guard';
 
 @Controller('auth')
 export class AuthController {

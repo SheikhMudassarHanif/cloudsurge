@@ -1,7 +1,7 @@
 import { displayName, normaliseNhsNumber, parseDate, parseValue, DateOrder } from './fields';
 import { flagResult } from './flagging';
 import { conversionFactor, PLAUSIBLE, REFERENCE, testCodeFor } from './reference';
-import { Checked, Lab, SourceRow } from './types';
+import { Checked, Lab, SourceRow } from '../types';
 
 const DATE_ORDER: Record<Lab, DateOrder> = { A: 'DMY', B: 'ISO', C: 'MDY' };
 

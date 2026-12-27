@@ -7,7 +7,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "start": "npm run build && node dist/src/main.js",
-    "test": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && npm run build && node --test dist/test/"
+    "test": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && npm run build && node --test dist/test/portal.test.js"
   },
   "dependencies": {
     "@nestjs/common": "^12.7.6",

@@ -1,4 +1,4 @@
-import { createApp } from './app';
+import { createApp } from './app.module';
 
 async function main() {
   const { app } = await createApp(process.env.DB_PATH ?? 'portal.db');

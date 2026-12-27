@@ -1,5 +1,5 @@
 import { TestRef } from './reference';
-import { CleanResult, Flag } from './types';
+import { CleanResult, Flag } from '../types';
 
 export function flagValue(v: number, ref: TestRef): Flag {
   const { normal, critical } = ref;

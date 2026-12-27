@@ -1,5 +1,5 @@
-import { hashPassword } from './auth/passwords';
-import type { Db } from './db';
+import { hashPassword } from '../auth/passwords';
+import type { Db } from './database';
 
 /** Local demo accounts only, listed in the README as the brief asks. */
 export const SEED_USERS = [

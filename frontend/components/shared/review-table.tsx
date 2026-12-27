@@ -1,7 +1,4 @@
-export type ReviewRow = {
-  id: number; fileName: string; lab: string | null; position: number; outcome: string;
-  sourceId: string; reasons: string[]; possibleFlag: string | null; raw: unknown;
-};
+import type { ReviewRow } from '../../lib/types';
 
 export default function ReviewTable({ rows }: { rows: ReviewRow[] }) {
   return (

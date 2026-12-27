@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { Db } from './db';
+import type { Db } from './database';
 
 export const DB = 'DB';
 

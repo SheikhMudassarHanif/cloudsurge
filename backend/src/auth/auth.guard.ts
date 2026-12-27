@@ -1,6 +1,6 @@
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable, SetMetadata, UnauthorizedException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { AuditService } from '../audit.service';
+import { AuditService } from '../core/audit.service';
 import { AuthService, Role } from './auth.service';
 
 export const Public = () => SetMetadata('public', true);

@@ -1,18 +1,16 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import { api } from './api';
-import type { Run } from './page';
-import ReviewTable, { ReviewRow } from './review-table';
-
-type Import = { id: number; fileName: string; at: string; uploadedBy: string; total: number; imported: number; held: number; duplicates: number; error: string | null };
+import { api } from '../../lib/api';
+import type { ImportSummary, ReviewRow, Run } from '../../lib/types';
+import ReviewTable from '../shared/review-table';
 
 export default function LabView({ run }: { run: Run }) {
-  const [imports, setImports] = useState<Import[]>([]);
+  const [imports, setImports] = useState<ImportSummary[]>([]);
   const [review, setReview] = useState<ReviewRow[]>([]);
   const [message, setMessage] = useState('');
 
   const load = useCallback(async () => {
-    setImports(await api<Import[]>('/imports'));
+    setImports(await api<ImportSummary[]>('/imports'));
     setReview(await api<ReviewRow[]>('/imports/review-list'));
   }, []);
   useEffect(() => { void run(load); }, [run, load]);
@@ -26,7 +24,7 @@ export default function LabView({ run }: { run: Run }) {
           const form = e.currentTarget;
           setMessage('');
           void run(async () => {
-            const s = await api<Import>('/imports', new FormData(form));
+            const s = await api<ImportSummary>('/imports', new FormData(form));
             setMessage(s.error
               ? `File rejected, nothing imported: ${s.error}`
               : `${s.total} rows: ${s.imported} imported, ${s.held} held for review, ${s.duplicates} duplicates`);

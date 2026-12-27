@@ -1,12 +1,10 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import { api, SignedOut } from './api';
-import DoctorView from './doctor';
-import LabView from './lab';
-
-export type User = { name: string; role: 'DOCTOR' | 'LAB_STAFF' };
-/** Runs an API action and shows any failure; a failed load must never look like "no results". */
-export type Run = (action: () => Promise<void>) => Promise<void>;
+import DoctorView from '../components/doctor/doctor-view';
+import LabView from '../components/lab/lab-view';
+import LoginForm from '../components/shared/login-form';
+import { api, SignedOut } from '../lib/api';
+import type { Run, User } from '../lib/types';
 
 export default function Page() {
   const [user, setUser] = useState<User | null>(null);
@@ -26,23 +24,7 @@ export default function Page() {
     }
   }, []);
 
-  if (!user)
-    return (
-      <form
-        className="login"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const f = new FormData(e.currentTarget);
-          void run(async () => setUser(await api<User>('/auth/login', { username: f.get('username'), password: f.get('password') })));
-        }}
-      >
-        <h1>Lab Results Portal</h1>
-        <input name="username" placeholder="Username" autoComplete="username" required />
-        <input name="password" type="password" placeholder="Password" autoComplete="current-password" required />
-        <button>Sign in</button>
-        <p className="error" role="alert">{error}</p>
-      </form>
-    );
+  if (!user) return <LoginForm run={run} error={error} onSignedIn={setUser} />;
 
   return (
     <main>
